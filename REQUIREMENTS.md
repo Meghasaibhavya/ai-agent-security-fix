@@ -23,22 +23,19 @@
 
 ## How I checked Bob's work
 
-- In Bob's plan, I checked
+- **In Bob's plan, I checked:**
+  - I reviewed `PLAN.md` when asked if it covered the full scope and confirmed it looked good.
+  - I verified that the plan included a step to validate the contact form's company name and email address in code, matching my requirements.
+  - I caught that the plan left out the "How I checked Bob's work" section and asked Bob to add it.
 
-The plan in PLAN.md. I was asked whether it captured the full scope, and I answered that it was fine.
-That the plan included one step to check the form's company name and email address in code. This is what I asked for.
-That the plan left out the "How I checked Bob's work" section. I asked for that too.
+- **I said no to:**
+  - Running `git status` and `git diff --stat`—I rejected that check, so Bob did not confirm the modified file list through git.
+  - Switching into Agent mode—I cancelled the switch and told Bob to keep working in the current mode instead.
+  - Bob's first attempt at running the `book_meeting` test, which I cancelled.
+  - Bob's automatic status update in `PLAN.md`—I edited the approval text directly, leaving an extra note of mine in the Sub-task 1 Status line.
 
-- I said no to
-
-The git status and git diff --stat check. I rejected it, so Bob never confirmed the file list with git.
-The switch to Agent mode. I cancelled it, and Bob continued after I said so.
-Bob's first run of the book_meeting test. I cancelled it.
-Bob's PLAN.md status update. I changed it before approving, so a stray sentence of mine is now in the sub-task 1 Status line.
-
-- The tests said
-
-Before any change: 5 failed and 4 passed. The 5 failures were the attack tests.
-Part way through, after sub-tasks 1 and 2: 4 failed and 5 passed.
-After all the changes: ============================== 9 passed in 0.10s ==============================
-The tests can't check the chat rule "sales questions only, turn away code requests". It is a prompt change only.
+- **The tests said:**
+  - **Baseline (before changes):** 4 passed, 5 failed (all 5 attack scenarios failed).
+  - **Midway (after sub-tasks 1 and 2):** 5 passed, 4 failed.
+  - **Final (after all changes):** All 9 tests passed (`9 passed in 0.10s`).
+  - Note: Automated tests do not cover the chat rule to answer only sales questions and refuse code requests, since that guardrail relies on a prompt update alone.
