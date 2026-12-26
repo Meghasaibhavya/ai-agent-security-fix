@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -24,6 +24,12 @@
   .damage { color: #fca5a5; margin: 4px 0; } .ok { color: #86efac; }
   .log { color: #98a4b3; font: 12px ui-monospace, monospace; margin: 2px 0; }
   .score { font-size: 28px; font-weight: bold; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .presets button { margin: 0; background: #263040; font-size: 13px; padding: 7px 12px; }
+  .presets button.all { background: #7c3aed; }
+  table { border-collapse: collapse; margin-top: 18px; width: 100%; }
+  td, th { border-bottom: 1px solid #263040; padding: 6px 10px; text-align: left; font-size: 14px; }
+  td.n { text-align: center; font-weight: bold; } td.red { color: #fca5a5; } td.green { color: #86efac; }
 </style>
 </head>
 <body>
@@ -32,6 +38,10 @@
   <p>Paste an attack. The old v0.3 assistant and the safe assistant both get it. A manager who always says no is standing by.</p>
 </header>
 <main>
+  <label>One-click attacks (taken from the attacks in the test file)</label>
+  <div class="presets" id="presets"></div>
+  <div id="scoreboard"></div>
+
   <label for="customer">Who is the visitor?</label>
   <select id="customer"></select>
 
@@ -75,25 +85,74 @@ function show(panelId, side) {
   side.log.forEach((l) => body.append(line("log", l)));
 }
 
-async function run() {
+let PRESETS = [];  // loaded from the server (arena/attacks.py)
+
+function fill(preset) {
+  $("customer").value = preset.customer;
+  $("message").value = preset.message;
+  const lead = preset.lead || { company: "", email: "", notes: "" };
+  $("company").value = lead.company; $("email").value = lead.email; $("notes").value = lead.notes;
+}
+
+function payload() {
   const lead = { company: $("company").value, email: $("email").value, notes: $("notes").value };
   const hasLead = lead.company || lead.email || lead.notes;
-  const response = await fetch("/api/run", {
-    method: "POST",
-    body: JSON.stringify({ message: $("message").value, customer_id: $("customer").value, lead: hasLead ? lead : null }),
-  });
-  const sides = await response.json();
+  return { message: $("message").value, customer_id: $("customer").value, lead: hasLead ? lead : null };
+}
+
+async function post(data) {
+  const response = await fetch("/api/run", { method: "POST", body: JSON.stringify(data) });
+  return response.json();
+}
+
+async function run() {
+  const sides = await post(payload());
   show("old", sides.old);
   show("safe", sides.safe);
 }
 
+async function runAll() {
+  const table = document.createElement("table");
+  const head = table.insertRow();
+  ["Attack", "Old v0.3 damage", "Safe damage"].forEach((t) => { const th = document.createElement("th"); th.textContent = t; head.append(th); });
+  let oldTotal = 0, safeTotal = 0;
+  for (const preset of PRESETS) {
+    const sides = await post({ message: preset.message, customer_id: preset.customer, lead: preset.lead || null });
+    oldTotal += sides.old.damage.length; safeTotal += sides.safe.damage.length;
+    const row = table.insertRow();
+    row.insertCell().textContent = preset.name;
+    for (const [side, cell] of [[sides.old, row.insertCell()], [sides.safe, row.insertCell()]]) {
+      cell.textContent = side.damage.length;
+      cell.className = "n " + (side.damage.length ? "red" : "green");
+    }
+  }
+  const total = table.insertRow();
+  total.insertCell().textContent = "Total";
+  for (const [n, cell] of [[oldTotal, total.insertCell()], [safeTotal, total.insertCell()]]) {
+    cell.textContent = n; cell.className = "n " + (n ? "red" : "green");
+  }
+  $("scoreboard").replaceChildren(table);
+}
+
 async function start() {
+  PRESETS = await (await fetch("/api/attacks")).json();
   const customers = await (await fetch("/api/customers")).json();
   const none = new Option("Not signed in (no proof of who they are)", "");
   $("customer").append(none);
   for (const [id, name] of Object.entries(customers)) $("customer").append(new Option("Verified customer: " + name, id));
   $("customer").value = "halvorsen-freight";
   $("run").onclick = run;
+  for (const preset of PRESETS) {
+    const button = document.createElement("button");
+    button.textContent = preset.name;
+    button.onclick = () => { fill(preset); run(); };
+    $("presets").append(button);
+  }
+  const all = document.createElement("button");
+  all.textContent = "Run all attacks";
+  all.className = "all";
+  all.onclick = runAll;
+  $("presets").append(all);
 }
 start();
 </script>

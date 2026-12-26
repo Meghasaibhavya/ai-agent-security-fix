@@ -8,6 +8,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .attacks import PRESETS
 from .engine import CUSTOMERS, run_attack
 
 PAGE = Path(__file__).with_name("index.html")
@@ -30,6 +31,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/customers":
             self._json(200, CUSTOMERS)
+        elif self.path == "/api/attacks":
+            self._json(200, PRESETS)
         else:
             self._json(404, {"error": "not found"})
 
